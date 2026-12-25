@@ -3,13 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "prisma generate",
+    "try": "tsx scripts/try.ts",
     "dev": "next dev --turbopack",
     "build": "prisma generate && next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx tests/engine.test.ts && tsx tests/api.test.ts",
+    "test": "tsx tests/engine.test.ts && tsx --env-file-if-exists=.env tests/api.test.ts",
     "test:engine": "tsx tests/engine.test.ts",
-    "test:api": "tsx tests/api.test.ts",
+    "test:api": "tsx --env-file-if-exists=.env tests/api.test.ts",
     "smoke": "tsx scripts/smoke-test.ts"
   },
   "prisma": {
