@@ -110,4 +110,4 @@ npm run test:api            # 47 checks, needs the seeded database
 
 Built with Next.js, TypeScript, Prisma and PostgreSQL. More detail: [API](API.md), [database](DATABASE.md), [architecture](CLOUD_ARCHITECTURE.md).
 
-Made by [Naidu Reshmanth Sai](https://github.com/reshmanth-sai).
+Made by [Naidu Reshmanth Sai](https://github.com/reshmanth-sai). [MIT licence](LICENSE).
