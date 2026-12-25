@@ -1,6 +1,6 @@
 import { prisma } from '../db';
 import { hashPassword, verifyPassword } from '../auth/password';
-import { signToken, TokenPayload } from '../auth/jwt';
+import { signToken, TokenPayload, RETIRED_ADMIN_EMAIL } from '../auth/jwt';
 import { AppError } from '../errors/AppError';
 import { RegisterInput, LoginInput } from '../validators/auth.validator';
 import { UserRole } from '@prisma/client';
@@ -61,6 +61,10 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
 
 export async function loginUser(input: LoginInput): Promise<AuthResult> {
   const normalizedEmail = input.email.trim().toLowerCase();
+  if (normalizedEmail === RETIRED_ADMIN_EMAIL) {
+    throw AppError.unauthenticated('Invalid email or password.');
+  }
+
   let user = await prisma.user.findUnique({
     where: { email: normalizedEmail },
   });

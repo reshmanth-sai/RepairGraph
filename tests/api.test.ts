@@ -1414,17 +1414,25 @@ async function runTests() {
     assert.ok(!extracted[0].includes('Prisma'));
   });
 
-  await test('Demo Provisioning: Admin and demo persona login succeeds with Password123!', async () => {
+  await test('Demo Provisioning: customer and technician can sign in, and nobody can become admin', async () => {
     const { loginUser } = await import('../src/server/services/auth.service');
     
-    // Test login as admin demo persona
-    const adminResult = await loginUser({
-      email: 'admin@repairgraph.internal',
-      password: 'Password123!',
+    // The old demo admin had a public password. It stays shut even if its row is still in the database.
+    const { prisma: db } = await import('../src/server/db');
+    const { hashPassword: hash } = await import('../src/server/auth/password');
+    const { signToken: sign, verifyToken: verify } = await import('../src/server/auth/jwt');
+    const email = 'admin@repairgraph.internal';
+    const old = await db.user.upsert({
+      where: { email },
+      update: {},
+      create: { name: 'Old admin', email, passwordHash: await hash('Password123!'), role: 'ADMIN' },
     });
-    assert.ok(adminResult.token, 'Admin login must return valid token');
-    assert.strictEqual(adminResult.user.email, 'admin@repairgraph.internal');
-    assert.strictEqual(adminResult.user.role, 'ADMIN');
+    await assert.rejects(loginUser({ email: ' Admin@RepairGraph.internal ', password: 'Password123!' }));
+    assert.strictEqual(verify(sign({ userId: old.id, email, role: 'ADMIN', name: old.name })), null);
+    await db.user.delete({ where: { id: old.id } });
+
+    const { registerSchema: signUp } = await import('../src/server/validators/auth.validator');
+    assert.ok(!signUp.safeParse({ name: 'Eve', email: 'eve@example.com', password: 'Password123!', role: 'ADMIN' }).success);
 
     // Test login as consumer demo persona
     const consumerResult = await loginUser({

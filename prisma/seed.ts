@@ -63,17 +63,7 @@ async function main() {
     },
   });
 
-  await prisma.user.create({
-    data: {
-      name: 'Platform Administrator (Demo)',
-      email: 'admin@repairgraph.internal',
-      passwordHash: defaultPasswordHash,
-      role: UserRole.ADMIN,
-      phone: '+91 98765 00000',
-    },
-  });
-
-  console.log('Created 4 demonstration users.');
+  console.log('Created 3 demonstration users.');
 
   // 2. Create Repairer Profiles
   const repairer1 = await prisma.repairer.create({

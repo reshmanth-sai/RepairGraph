@@ -5,7 +5,8 @@ export const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters long').max(100),
   email: z.string().email('Valid email address is required').toLowerCase().trim(),
   password: z.string().min(8, 'Password must be at least 8 characters long'),
-  role: z.nativeEnum(UserRole).default(UserRole.USER),
+  // Public sign-up. Admins are made by hand in the database, never here.
+  role: z.enum([UserRole.USER, UserRole.REPAIRER]).default(UserRole.USER),
   phone: z.string().optional().nullable(),
 });
 

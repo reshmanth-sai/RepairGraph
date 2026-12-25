@@ -24,52 +24,9 @@ export interface SeedResult {
  * Seeds or ensures demo accounts and sample data exist in the database.
  * Safe and idempotent: will not delete or overwrite real user data.
  */
-export async function seedDemoData(options?: { resetDemoOnly?: boolean }): Promise<SeedResult> {
+export async function seedDemoData(): Promise<SeedResult> {
   const defaultPassword = 'Password123!';
   const defaultPasswordHash = await hashPassword(defaultPassword);
-
-  if (options?.resetDemoOnly) {
-    // Delete existing demo records cleanly
-    const demoUsers = await prisma.user.findMany({
-      where: { email: { endsWith: '@repairgraph.internal' } },
-      select: { id: true },
-    });
-    const demoUserIds = demoUsers.map((u) => u.id);
-
-    if (demoUserIds.length > 0) {
-      await prisma.review.deleteMany({ where: { userId: { in: demoUserIds } } });
-      await prisma.repairHistory.deleteMany({
-        where: { device: { userId: { in: demoUserIds } } },
-      });
-      await prisma.repairJob.deleteMany({
-        where: { repairRequest: { userId: { in: demoUserIds } } },
-      });
-      await prisma.quote.deleteMany({
-        where: { repairRequest: { userId: { in: demoUserIds } } },
-      });
-      await prisma.repairRecommendation.deleteMany({
-        where: { repairRequest: { userId: { in: demoUserIds } } },
-      });
-      await prisma.diagnosis.deleteMany({
-        where: { repairRequest: { userId: { in: demoUserIds } } },
-      });
-      await prisma.repairRequest.deleteMany({
-        where: { userId: { in: demoUserIds } },
-      });
-      await prisma.repairerSpecialization.deleteMany({
-        where: { repairer: { userId: { in: demoUserIds } } },
-      });
-      await prisma.repairer.deleteMany({
-        where: { userId: { in: demoUserIds } },
-      });
-      await prisma.device.deleteMany({
-        where: { userId: { in: demoUserIds } },
-      });
-      await prisma.user.deleteMany({
-        where: { id: { in: demoUserIds } },
-      });
-    }
-  }
 
   let usersCreated = 0;
   let repairersCreated = 0;
@@ -120,22 +77,6 @@ export async function seedDemoData(options?: { resetDemoOnly?: boolean }): Promi
         passwordHash: defaultPasswordHash,
         role: UserRole.REPAIRER,
         phone: '+91 98765 99887',
-      },
-    });
-    usersCreated++;
-  }
-
-  let adminUser = await prisma.user.findUnique({
-    where: { email: 'admin@repairgraph.internal' },
-  });
-  if (!adminUser) {
-    adminUser = await prisma.user.create({
-      data: {
-        name: 'Platform Administrator (Demo)',
-        email: 'admin@repairgraph.internal',
-        passwordHash: defaultPasswordHash,
-        role: UserRole.ADMIN,
-        phone: '+91 98765 00000',
       },
     });
     usersCreated++;

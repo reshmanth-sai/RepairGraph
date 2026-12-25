@@ -105,7 +105,7 @@ The table below explicitly maps each cloud-computing project requirement to the 
 | **Database Persistence** | Prisma ORM with 11 normalized relational entities; data persists across browser sessions, re-logins, and serverless cold starts. | Verified via production multi-session acceptance test |
 | **Authentication & Authorization** | JWT signed with HMAC-SHA256, transmitted via `HttpOnly`, `SameSite=lax`, `Secure` cookies; passwords hashed with `bcrypt` (10 rounds); role-based access control (`USER`, `REPAIRER`, `ADMIN`). | Verified with automated auth suites and production session tests |
 | **Cloud Architecture** | Clean two-tier cloud architecture: Vercel serverless compute layer + Neon managed database tier with clear network perimeter. | Documented in topology diagrams and deployment runbook |
-| **Comprehensive Testing** | 82 local automated tests (35 diagnostic engine unit tests + 47 business rule and security tests), ESLint validation, production build verification, and live production acceptance testing. | 82/82 tests passing (0 failures), ESLint clean (0 warnings) |
+| **Comprehensive Testing** | 99 local automated tests (52 diagnostic engine unit tests + 47 business rule and security tests), ESLint validation, production build verification, and live production acceptance testing. | 99/99 tests passing (0 failures), ESLint clean (0 warnings) |
 
 ---
 
@@ -207,10 +207,6 @@ The backend implements **21 Next.js route handler files (`route.ts`)** comprisin
 
 #### System Health & Observability (`/api/health`)
 - `GET /api/health` — Executes an active database ping (`SELECT 1`), returning connection status, query latency in milliseconds, uptime, timestamp, and environment.
-
-#### Development & Demonstration Utility (`/api/seed`)
-- `POST /api/seed` — Seeds default test personas (`consumer@repairgraph.internal`, `technician@repairgraph.internal`, `admin@repairgraph.internal`) for controlled demonstrations.
-- `GET /api/seed` — Inspects seed availability and status.
 
 ---
 
@@ -530,9 +526,9 @@ The project maintains comprehensive test coverage across unit, integration, stat
 
 | Test Suite | Scope | Executable Command | Test Count | Result |
 |---|---|---|---|---|
-| **Deterministic Engine** | Unit tests for 7-factor scoring, RCR math, hazard detection, and statutory rules | `npx tsx tests/engine.test.ts` | 35 tests | **35 Passed, 0 Failed** |
+| **Deterministic Engine** | Unit tests for 7-factor scoring, RCR math, hazard detection, and statutory rules | `npx tsx tests/engine.test.ts` | 52 tests | **52 Passed, 0 Failed** |
 | **Backend & Business Rules** | Integration tests for auth, rate limiting, device CRUD, quote workflows, job stepper, and permissions | `npx tsx tests/api.test.ts` | 47 tests | **47 Passed, 0 Failed** |
-| **Total Automated Tests** | Combined automated test suite | `npm test` | **82 tests** | **82 Passed, 0 Failed** |
+| **Total Automated Tests** | Combined automated test suite | `npm test` | **99 tests** | **99 Passed, 0 Failed** |
 | **Static Code Quality** | ESLint linting rules across all TypeScript files | `npm run lint` | Full codebase | **0 Errors, 0 Warnings** |
 | **Production Build** | Full Next.js production compilation and type checking | `npm run build` | Full codebase | **Build Successful** |
 | **Production Smoke Tests** | Live HTTP, security header, and database connectivity checks | `npx tsx scripts/smoke-test.ts` | Production URL | **Verified Live** |
@@ -542,7 +538,7 @@ The project maintains comprehensive test coverage across unit, integration, stat
 
 To guarantee complete consistency across college submissions and technical reports, the automated test suite count is audited below directly from source:
 
-1. **Diagnostic & Decision Engine Suite (`tests/engine.test.ts`)**: **35 unit tests** (100% deterministic, 0 failures)
+1. **Diagnostic & Decision Engine Suite (`tests/engine.test.ts`)**: **52 unit tests** (100% deterministic, 0 failures)
    - *Suite 1: Rule-Based Symptom & Feature Extraction*: 13 tests (token boundary parsing, hardware categorization, liquid ingress detection, lithium swelling hazard flags).
    - *Suite 2: 7-Factor Score Model & Economic Math*: 13 tests (factor weights summing to 100, RCR calculation, economic score scaling, penalty deductions).
    - *Suite 3: Statutory Lifecycle Decision Matrix*: 9 tests (DIY, REPAIR, RESELL, REPLACE, RECYCLE actions and E-Waste Rules 2022 citations).
@@ -551,13 +547,13 @@ To guarantee complete consistency across college submissions and technical repor
    - *Core Business Rules & Authorization Boundaries*: 24 tests (user registration, password hashing, device ownership, quote flow, workbench job stepper, review invariants).
    - *Step 6 Hardening Verification*: 18 tests (safe redirects, segment-aware navigation, UI score sanitization, action bridges, technician filter honesty, passport data isolation, ARIA accessibility standards). Baseline count: **42 tests**.
    - *Step 7C.2 Registration Validation Additions*: 4 tests (short password rejection, invalid email rejection, multi-error extraction, database/Prisma leak suppression). Subtotal count: **46 tests**.
-   - *Step 7C.2 Demo Persona Provisioning Verification*: 1 test (`Demo Provisioning: Admin and demo persona login succeeds with Password123!`). Verified total: **47 tests**.
+   - *Step 7C.2 Demo Persona Provisioning Verification*: 1 test (`Demo Provisioning: customer and technician can sign in, and nobody can become admin`). Verified total: **47 tests**.
 
-3. **Grand Total**: **82 automated tests** across both suites (**82 Passed, 0 Failed**).
+3. **Grand Total**: **99 automated tests** across both suites (**99 Passed, 0 Failed**).
 
 > [!NOTE]
 > **Resolution of Earlier Test Count References:**
-> Earlier milestone notes citing `46/46` tests reflected the business rule test count prior to appending the demo persona provisioning verification test in Phase 7C.2. The actual, verified test count across the entire repository is **47 non-engine tests + 35 engine tests = 82 automated tests**, all executing cleanly in under 3 seconds.
+> Earlier milestone notes citing `46/46` tests reflected the business rule test count prior to appending the demo persona provisioning verification test in Phase 7C.2. The actual, verified test count across the entire repository is **47 non-engine tests + 52 engine tests = 99 automated tests**, all executing cleanly in under 3 seconds.
 
 ---
 
@@ -634,5 +630,5 @@ Because both the application compute runtime (Vercel Serverless) and the persist
 - **Cloud Stack**: Next.js 15 (App Router), React 19, Tailwind CSS v4, Vercel Serverless Runtime (Node.js 24.x), Neon Managed Cloud PostgreSQL, Prisma ORM, bcrypt, and JWT.
 - **Database**: 11 normalized relational entities in PostgreSQL with ACID transactional integrity, connection pooling, and cascading constraints.
 - **Security**: JWT in HttpOnly/Secure/SameSite cookies, sliding-window rate limiting, Zod validation, IDOR ownership checks, and strict production HTTP security headers.
-- **Verification**: 82 automated test cases passing (0 failures), ESLint clean, and complete production functional acceptance flow verified live.
+- **Verification**: 99 automated test cases passing (0 failures), ESLint clean, and complete production functional acceptance flow verified live.
 - **Production URL**: [https://repairgraph.vercel.app](https://repairgraph.vercel.app)

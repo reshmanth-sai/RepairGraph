@@ -8,6 +8,9 @@ export interface TokenPayload {
   name: string;
 }
 
+// This demo admin's password was public. Databases seeded earlier still hold the account, and old tokens last a week.
+export const RETIRED_ADMIN_EMAIL = 'admin@repairgraph.internal';
+
 function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
   if (!secret) {
@@ -29,7 +32,7 @@ export function signToken(payload: TokenPayload): string {
 export function verifyToken(token: string): TokenPayload | null {
   try {
     const decoded = jwt.verify(token, getJwtSecret()) as TokenPayload;
-    return decoded;
+    return decoded.email === RETIRED_ADMIN_EMAIL ? null : decoded;
   } catch {
     return null;
   }

@@ -12,6 +12,7 @@ export function determineLifecycleAction(
 
   // Catastrophic failure check
   const isCatastrophic =
+    signals.fireDamage ||
     (signals.liquidDamage && signals.powerFailure) ||
     (signals.primaryComponent === 'LOGIC_BOARD' && repairCostRatio > 0.85) ||
     repairCostRatio > 0.92;
@@ -33,6 +34,11 @@ export function determineLifecycleAction(
   } else {
     // Default fallback to professional repair if borderline
     action = repairabilityScore >= 45 ? RecommendedAction.REPAIR : RecommendedAction.REPLACE;
+  }
+
+  // A dangerous device is not sold on or put in a drawer: if repair is not worth it, it goes to a recycler
+  if (signals.safetyHazard && action !== RecommendedAction.REPAIR) {
+    action = RecommendedAction.RECYCLE;
   }
 
   // Compile explainable reasoning bullets
@@ -60,6 +66,10 @@ function generateExplanation(
   const curVal = Math.round(device.currentValue || (scoring.estimatedCostAvg / (scoring.repairCostRatio || 0.5)));
   const percentage = Math.round(scoring.repairCostRatio * 100);
 
+  // Some screens show only this summary, so the warning has to be in it
+  const warning = signals.evidence.find((line) => line.startsWith('SAFETY WARNING'));
+  if (warning) bullets.push(warning);
+
   // 1. Economic verdict
   switch (action) {
     case 'DIY':
@@ -84,7 +94,11 @@ function generateExplanation(
       break;
     case 'RECYCLE':
       bullets.push(
-        `Economic Assessment: Hardware has suffered multi-rail failure or severe liquid damage where repair costs (~${percentage}%) exceed recoverable residual worth.`
+        signals.fireDamage
+          ? 'Safety Assessment: A device that has burned should not be repaired, sold or kept charged, whatever it is worth.'
+          : signals.safetyHazard
+          ? `Safety Assessment: This device is a fire risk, and repair (~${percentage}% of its value) is not worth it. It should go to a recycler, not a buyer.`
+          : `Economic Assessment: Hardware has suffered multi-rail failure or severe liquid damage where repair costs (~${percentage}%) exceed recoverable residual worth.`
       );
       break;
   }

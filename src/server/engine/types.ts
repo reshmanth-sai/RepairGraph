@@ -24,6 +24,8 @@ export interface DiagnosticSignals {
   diyFeasible: boolean;
   liquidDamage: boolean;
   powerFailure: boolean;
+  safetyHazard: boolean; // fire, smoke or swollen cells: never DIY, never resell
+  fireDamage: boolean;
 }
 
 export interface DeviceContext {

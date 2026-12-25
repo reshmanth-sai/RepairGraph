@@ -241,7 +241,7 @@ function ReportProblemContent() {
               <div className="p-3 bg-stone-50 rounded-[2px] border border-stone-100">
                 <div className="text-[10px] font-mono uppercase text-stone-400">Confidence</div>
                 <div className="text-xs font-mono font-bold text-stone-900 mt-0.5">
-                  {Math.round((createdRequest.diagnosis?.confidence ?? 0.8) * 100)}%
+                  {createdRequest.diagnosis ? `${Math.round(createdRequest.diagnosis.confidence)}%` : 'Not rated'}
                 </div>
               </div>
               <div className="p-3 bg-stone-50 rounded-[2px] border border-stone-100">

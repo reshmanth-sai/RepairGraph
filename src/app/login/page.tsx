@@ -28,24 +28,6 @@ function LoginForm() {
   const [phone, setPhone] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSeeding, setIsSeeding] = useState(false);
-  const [seedFeedback, setSeedFeedback] = useState<string | null>(null);
-
-  const handleManualSeed = async () => {
-    setIsSeeding(true);
-    setSeedFeedback(null);
-    try {
-      const res = await fetch('/api/seed', { method: 'POST' });
-      if (!res.ok) throw new Error('Seeding failed');
-      setSeedFeedback('Data ready');
-      setTimeout(() => setSeedFeedback(null), 3500);
-    } catch {
-      setSeedFeedback('Seed error');
-    } finally {
-      setIsSeeding(false);
-    }
-  };
-
   // If already logged in, show status
   if (user) {
     return (
@@ -150,20 +132,11 @@ function LoginForm() {
           <span className="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-semibold">
             One-Click Demo Personas
           </span>
-          <button
-            type="button"
-            onClick={handleManualSeed}
-            disabled={isSeeding || isSubmitting}
-            className="text-[10px] font-mono px-2 py-0.5 border border-stone-300 bg-white hover:bg-stone-200 text-stone-700 rounded-[2px] transition-colors cursor-pointer disabled:opacity-50"
-            title="Seed demo personas and sample hardware dataset"
-          >
-            {isSeeding ? 'Seeding...' : seedFeedback ? `✓ ${seedFeedback}` : 'Seed / Sync Data'}
-          </button>
         </div>
         <p className="text-[11px] text-stone-600">
           Instant session switch for demonstration and workflow evaluation:
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
           <button
             type="button"
             disabled={isSubmitting}
@@ -181,15 +154,6 @@ function LoginForm() {
           >
             <div className="text-[11px] font-bold text-stone-900">Vikram Joshi</div>
             <div className="text-[9px] font-mono text-stone-400">Technician</div>
-          </button>
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={() => handleQuickDemoLogin('admin@repairgraph.internal')}
-            className="min-h-[44px] px-3 py-2 text-left border border-stone-300 bg-white hover:border-stone-900 hover:bg-stone-50 rounded-[2px] transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
-          >
-            <div className="text-[11px] font-bold text-stone-900">Administrator</div>
-            <div className="text-[9px] font-mono text-stone-400">Platform Admin</div>
           </button>
         </div>
       </div>

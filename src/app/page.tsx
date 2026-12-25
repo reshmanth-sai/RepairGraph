@@ -1058,12 +1058,12 @@ export default function LandingPage() {
               Launch RepairGraph in Seconds
             </h2>
             <p className="text-xs sm:text-sm text-stone-400 leading-relaxed">
-              Explore pre-seeded test hardware and active repair tickets, or sign in instantly with one of our three demonstration personas.
+              Explore pre-seeded test hardware and active repair tickets, or sign in instantly with one of our two demonstration personas.
             </p>
           </div>
 
           {/* Quick Persona Access Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-4xl mx-auto">
             <Link
               href="/login?redirect=/overview"
               className="p-5 bg-stone-800/80 border border-stone-700 hover:border-orange-500 rounded-[3px] transition-colors group block space-y-2"
@@ -1089,20 +1089,6 @@ export default function LandingPage() {
               <div className="text-sm font-bold text-white">Priya Sharma</div>
               <p className="text-xs text-stone-400 leading-normal">
                 Access technician workbench, submit itemized parts quotes, advance bench lifecycle states, and stamp service records.
-              </p>
-            </Link>
-
-            <Link
-              href="/login?redirect=/overview"
-              className="p-5 bg-stone-800/80 border border-stone-700 hover:border-orange-500 rounded-[3px] transition-colors group block space-y-2"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-orange-400">ADMINISTRATOR</span>
-                <ArrowRight className="w-3.5 h-3.5 text-stone-500 group-hover:text-white transition-colors" />
-              </div>
-              <div className="text-sm font-bold text-white">System Admin</div>
-              <p className="text-xs text-stone-400 leading-normal">
-                Full platform visibility across all user registries, open tickets, laboratory certifications, and database telemetry.
               </p>
             </Link>
           </div>

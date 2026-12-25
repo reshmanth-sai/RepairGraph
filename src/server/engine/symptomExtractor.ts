@@ -10,6 +10,19 @@ interface SymptomPattern {
   diyFeasibleForCategory: (category: DeviceCategory) => boolean;
 }
 
+const LIQUID_WORDS = [
+  'water', 'liquid', 'spill', 'spills', 'spilled', 'spilt', 'spilling', 'soaked', 'submerged',
+  'wet', 'toilet', 'rain', 'pool', 'coffee', 'tea',
+];
+const SWELLING_WORDS = ['swollen', 'swelling', 'swelled', 'bulging', 'bulge', 'puffed up'];
+const FIRE_WORDS = ['caught fire', 'catching fire', 'on fire', 'flames', 'exploded', 'explosion'];
+const HEAT_WORDS = ['smoke', 'smoking', 'sparks', 'sparking', 'burnt', 'burning smell'];
+
+// Words a person may mention only to rule them out: "no water damage", "not swollen".
+const CAN_BE_DENIED = new Set([...LIQUID_WORDS, ...SWELLING_WORDS, ...FIRE_WORDS, ...HEAT_WORDS]);
+const DENIAL =
+  /(?:\b(?:no|not|never|without|nor)|n't)(?:\s+(?:any|a|the|been|be|get|got|gotten|really|even|exposed|to|signs?|of|near|in|on|actually))*\s*$/;
+
 const PATTERNS: SymptomPattern[] = [
   {
     component: 'DISPLAY',
@@ -28,8 +41,7 @@ const PATTERNS: SymptomPattern[] = [
     categoryName: 'Power & Battery Degradation',
     defaultIssue: 'Degraded chemical capacity or cell impedance failure',
     keywords: [
-      'battery', 'drain', 'draining', 'charge fast', 'dies quickly', 'swollen',
-      'swelling', 'bulging', 'shuts down', 'random shutdown', 'health 70%', 'cycle count',
+      'battery', 'drain', 'draining', 'charge fast', 'dies quickly', ...SWELLING_WORDS, 'shuts down', 'random shutdown', 'health 70%', 'cycle count',
       'overheating battery', 'holds no charge'
     ],
     severity: 'MEDIUM',
@@ -52,8 +64,8 @@ const PATTERNS: SymptomPattern[] = [
     defaultIssue: 'Power Management IC failure or short circuit on main rail',
     keywords: [
       'motherboard', 'logic board', 'no power', 'won\'t turn on', 'wont turn on',
-      'dead', 'boot loop', 'bootloop', 'water', 'liquid', 'spill', 'coffee',
-      'short circuit', 'burnt', 'smoke', 'beeps', 'bsod'
+      'dead', 'boot loop', 'bootloop', 'short circuit', 'beeps', 'bsod',
+      ...LIQUID_WORDS, ...FIRE_WORDS, ...HEAT_WORDS
     ],
     severity: 'CRITICAL',
     diyFeasibleForCategory: () => false,
@@ -103,6 +115,14 @@ const PATTERNS: SymptomPattern[] = [
 ];
 
 function matchesKeyword(text: string, keyword: string): boolean {
+  if (CAN_BE_DENIED.has(keyword)) {
+    return [...text.matchAll(new RegExp(`\\b${keyword}\\b`, 'g'))].some(
+      (match) => !DENIAL.test(text.slice(0, match.index))
+    );
+  }
+  if (keyword === 'dead') {
+    return /\bdead\b(?!\s+(?:pixels?|spots?|zones?|keys?|lines?)\b)/.test(text);
+  }
   if (keyword.includes(' ') || keyword.includes("'") || keyword.includes('-')) {
     return text.includes(keyword);
   }
@@ -115,14 +135,24 @@ export function extractDiagnosticSignals(
   deviceCategory: DeviceCategory = 'SMARTPHONE',
   brand = ''
 ): DiagnosticSignals {
-  const normalized = description.toLowerCase();
+  const normalized = description.toLowerCase().replace(/’/g, "'");
   const evidence: string[] = [];
 
   // Check liquid damage indicators with word boundary matching
-  const liquidKeywords = ['water', 'liquid', 'spill', 'soaked', 'dropped in water', 'rain', 'pool', 'coffee', 'tea'];
-  const liquidDamage = liquidKeywords.some((w) => matchesKeyword(normalized, w));
+  const mentions = (words: string[]) => words.some((w) => matchesKeyword(normalized, w));
+  const liquidDamage = mentions(LIQUID_WORDS);
   if (liquidDamage) {
     evidence.push('Liquid ingress reported; poses high risk of trace corrosion and secondary component shorts.');
+  }
+
+  // Fire, smoke and swollen cells: nobody should open this device at home
+  const fireDamage = mentions(FIRE_WORDS);
+  const swelling = mentions(SWELLING_WORDS);
+  const safetyHazard = fireDamage || swelling || mentions(HEAT_WORDS);
+  if (safetyHazard) {
+    evidence.push(
+      `SAFETY WARNING: ${swelling ? 'Swollen lithium-ion cells pose thermal runaway risk. ' : ''}Stop using and charging the device, and do not open it. Take it to a professional.`
+    );
   }
 
   // Check power failure indicators
@@ -161,7 +191,9 @@ export function extractDiagnosticSignals(
       severity: 'MEDIUM',
       diyFeasible: false,
       liquidDamage: false,
-      powerFailure: false,
+      powerFailure,
+      safetyHazard: false,
+      fireDamage: false,
     };
   }
 
@@ -172,10 +204,6 @@ export function extractDiagnosticSignals(
   evidence.push(
     `Identified symptoms: "${primaryMatch.matchedWords.slice(0, 4).join(', ')}" correlating with ${primaryMatch.pattern.categoryName}.`
   );
-
-  if (primaryMatch.pattern.component === 'BATTERY' && normalized.includes('swollen')) {
-    evidence.push('SAFETY WARNING: Swollen lithium-ion cells pose thermal runaway risk; immediate replacement required.');
-  }
 
   if (secondaryMatch) {
     evidence.push(
@@ -188,9 +216,9 @@ export function extractDiagnosticSignals(
   if (liquidDamage) confidence = Math.max(60, confidence - 15); // Liquid damage is inherently unpredictable
 
   // Check DIY feasibility
-  let diyFeasible = primaryMatch.pattern.diyFeasibleForCategory(deviceCategory);
+  let diyFeasible = !safetyHazard && primaryMatch.pattern.diyFeasibleForCategory(deviceCategory);
   // Special exceptions: Framework laptops are always highly modular for battery/screen/storage
-  if (brand.toLowerCase().includes('framework') && ['BATTERY', 'DISPLAY', 'STORAGE', 'KEYBOARD'].includes(primaryMatch.pattern.component)) {
+  if (!safetyHazard && brand.toLowerCase().includes('framework') && ['BATTERY', 'DISPLAY', 'STORAGE', 'KEYBOARD'].includes(primaryMatch.pattern.component)) {
     diyFeasible = true;
     evidence.push('Framework modular architecture enables certified end-user replacement without specialized repair jig.');
   }
@@ -201,6 +229,8 @@ export function extractDiagnosticSignals(
     possibleIssue = 'Fractured outer glass and digitizer assembly; underlying display panel requires module replacement.';
   } else if (primaryMatch.pattern.component === 'BATTERY' && normalized.includes('drain')) {
     possibleIssue = 'Accelerated battery cell degradation below acceptable capacity retention.';
+  } else if (fireDamage) {
+    possibleIssue = 'Fire damage. Remaining cells and circuits cannot be trusted.';
   } else if (liquidDamage) {
     possibleIssue = 'Liquid ingress causing corrosion across power delivery components and logic circuitry.';
   }
@@ -212,9 +242,11 @@ export function extractDiagnosticSignals(
     evidence,
     primaryComponent: primaryMatch.pattern.component,
     secondaryComponent: secondaryMatch?.pattern.component,
-    severity: liquidDamage ? 'CRITICAL' : primaryMatch.pattern.severity,
+    severity: liquidDamage || safetyHazard ? 'CRITICAL' : primaryMatch.pattern.severity,
     diyFeasible,
     liquidDamage,
     powerFailure,
+    safetyHazard,
+    fireDamage,
   };
 }

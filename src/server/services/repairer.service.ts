@@ -25,7 +25,7 @@ export async function createRepairerProfile(userId: string, input: CreateRepaire
       address: input.address,
       latitude: input.latitude,
       longitude: input.longitude,
-      verificationStatus: VerificationStatus.VERIFIED, // verified for prototype/testing
+      verificationStatus: VerificationStatus.PENDING, // nobody has checked this workshop yet
       specializations: input.specializations
         ? {
             create: input.specializations.map((spec) => ({
@@ -43,7 +43,7 @@ export async function createRepairerProfile(userId: string, input: CreateRepaire
 }
 
 /**
- * Returns existing repairer profile or provisions a default verified profile
+ * Returns existing repairer profile or provisions a default unverified profile
  * for users with REPAIRER or ADMIN role. Returns null if user lacks repairer permissions.
  */
 export async function getOrCreateRepairerProfile(userId: string) {
@@ -62,9 +62,9 @@ export async function getOrCreateRepairerProfile(userId: string) {
     data: {
       userId,
       businessName: user.name ? `${user.name}'s Repair Workshop` : 'Independent Repair Lab',
-      description: 'Verified independent hardware diagnostics and repair facility.',
+      description: 'Independent hardware diagnostics and repair facility.',
       address: 'Primary Service Facility',
-      verificationStatus: VerificationStatus.VERIFIED,
+      verificationStatus: VerificationStatus.PENDING,
     },
     include: { specializations: true },
   });

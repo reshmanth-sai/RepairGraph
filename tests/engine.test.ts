@@ -79,6 +79,57 @@ async function runEngineTests() {
     );
   }
 
+  // Safety and wording: each of these once gave the wrong answer
+  {
+    const now = Date.now();
+    const laptop = (brand: string, years = 1): DeviceContext => ({
+      id: 'x', category: 'LAPTOP', brand, model: 'x', purchasePrice: 95000, condition: 'FAIR',
+      purchaseDate: new Date(now - years * 365.25 * 864e5),
+    });
+    for (const brand of ['Dell', 'Framework']) {
+      const r = diagnoseAndRecommend(laptop(brand), 'The battery is swollen');
+      assert(r.recommendedAction === 'REPAIR' && !r.signals.diyFeasible, `Swollen battery on ${brand} goes to a professional, never DIY`);
+    }
+    assert(diagnoseAndRecommend(laptop('Dell'), 'The battery is swollen').reasoning.startsWith('SAFETY WARNING'), 'The summary opens with the safety warning');
+    for (let years = 0; years <= 12; years += 0.5) {
+      const r = diagnoseAndRecommend(laptop('Dell', years), 'Battery is bulging and there is smoke');
+      if (r.recommendedAction !== 'REPAIR' && r.recommendedAction !== 'RECYCLE') {
+        assert(false, `Dangerous device at ${years} years must be repaired or recycled (got ${r.recommendedAction})`);
+      }
+    }
+    assert(diagnoseAndRecommend(laptop('Dell'), 'It caught fire').recommendedAction === 'RECYCLE', 'Fire means recycle');
+    assert(diagnoseAndRecommend(laptop('Dell'), 'Battery is not swollen, just draining').recommendedAction === 'DIY', '"Not swollen" is not a hazard');
+
+    const read = (text: string) => extractDiagnosticSignals(text, 'LAPTOP', 'Dell');
+    assert(!read('Screen cracked, no water damage').liquidDamage, '"No water damage" is not water damage');
+    assert(!read("It didn't get wet, the screen just cracked").liquidDamage, '"Didn\'t get wet" is not water damage');
+    for (const text of ['I spilled juice on it', 'It fell in the toilet', 'Not working after water got in', 'No crack, but water got in', "Won’t turn on. Water damage"]) {
+      assert(read(text).liquidDamage, `"${text}" is water damage`);
+    }
+    assert(!read('One dead pixel on the screen').powerFailure, 'A dead pixel is not a dead laptop');
+    assert(read('Laptop is dead').powerFailure && read('Won’t turn on').powerFailure, 'A dead laptop still is');
+  }
+
+  // The README draws these ages. If a price or rule changes, redraw its pictures.
+  {
+    const ages = (category: DeviceContext['category'], brand: string, purchasePrice: number) => {
+      const found: string[] = [];
+      let last = '';
+      for (let tenths = 1; tenths <= 80; tenths++) {
+        const { recommendedAction } = diagnoseAndRecommend(
+          { id: 'x', category, brand, model: 'x', purchasePrice, condition: 'FAIR', purchaseDate: new Date(Date.now() - (tenths / 10) * 365.25 * 864e5) },
+          'cracked screen'
+        );
+        if (recommendedAction !== last) found.push(`${tenths / 10} ${recommendedAction}`);
+        last = recommendedAction;
+      }
+      return found.join(', ');
+    };
+    assert(ages('SMARTPHONE', 'Samsung', 25000) === '0.1 REPAIR, 2.6 RESELL, 4.1 REPLACE, 4.9 RECYCLE', 'README ages match for the ₹25,000 phone');
+    assert(ages('SMARTPHONE', 'Apple', 80000) === '0.1 REPAIR, 6.3 RESELL', 'README ages match for the ₹80,000 iPhone');
+    assert(ages('LAPTOP', 'Dell', 60000) === '0.1 DIY, 1.9 REPAIR, 4.4 RESELL, 5.9 REPLACE, 6.7 RECYCLE', 'README ages match for the ₹60,000 Dell');
+  }
+
   // TEST 5: Scoring Formula & 7-Factor Model (25 + 20 + 15 + 15 + 10 + 10 + 5 = 100)
   {
     console.log('\n--- Suite 2: 7-Factor Score Model (25+20+15+15+10+10+5=100) & Economic Math ---');
